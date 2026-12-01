@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enlightened Management | Music Management</title>
+<meta name="description" content="Toronto-based music management company representing artists, bands, and producers across numerous genres and locations.">
+<link rel="canonical" href="https://www.enlightenedmanagement.com/">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Enlightened Management">
+<meta property="og:title" content="Enlightened Management | Music Management">
+<meta property="og:description" content="Toronto-based music management company representing artists, bands, and producers across numerous genres and locations.">
+<meta property="og:url" content="https://www.enlightenedmanagement.com/">
+<meta property="og:image" content="https://www.enlightenedmanagement.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Enlightened Management logo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="logo.png" as="image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Enlightened Management", "url": "https://www.enlightenedmanagement.com/", "logo": "https://www.enlightenedmanagement.com/icon-512.png", "email": "info@enlightenedmanagement.com", "description": "Toronto-based music management company representing artists, bands, and producers across numerous genres and locations.", "address": {"@type": "PostalAddress", "addressLocality": "Toronto", "addressRegion": "ON", "addressCountry": "CA"}, "knowsAbout": ["Artist management", "Music management"]}</script>
+<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@400..800&family=Syne+Mono&display=swap">
+<style>
+/* Layout: night-sky tape footage full-bleed; logo + current artist dead centre, roster as a VCR menu on the right, contact pinned bottom-left. Single dark look by design. */
+:root {
+  --vcr-blue: #1b24d4;      /* VCR setup-menu blue (selected roster item text) */
+  --osd: #f3f1e7;           /* on-screen-display white, slightly warm like a CRT */
+  --amber: #f4bf4f;         /* "CHOOSE OPTION" yellow, used for the cursor */
+  --night: #000;            /* body ground behind the footage */
+  /* VHS strength: 1 = the original heavy look, 0 = off. Every tape effect (CSS and canvas) scales from this one number. */
+  --vhs: .2;
+  --bg: .75;   /* overall strength of the moving background (clouds, light, tape band) */
+  --fringe-r: rgb(255 46 92 / calc(.55 * var(--vhs)));
+  --fringe-c: rgb(46 210 255 / calc(.55 * var(--vhs)));
+  --font-osd: "Syne Mono", ui-monospace, "SF Mono", Menlo, monospace;     /* menu + contact */
+  --font-display: "Syne", "Helvetica Neue", Arial, sans-serif;            /* the big artist name */
+  --muted: rgba(243, 241, 231, .5);
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--night);
+  color: var(--osd);
+  font-family: var(--font-osd);
+  overflow-x: hidden;
+}
+a { color: inherit; text-decoration: none; }
+a:not([href]) { cursor: default; }
+a:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
+
+/* ---------- footage + tape artefacts ---------- */
+.layer { position: fixed; inset: 0; pointer-events: none; }
+#footage { width: 100%; height: 100%; display: block; opacity: var(--bg); filter: blur(calc(.6px * var(--vhs))) contrast(calc(1 + .08 * var(--vhs))); }
+#grain { width: 100%; height: 100%; display: block; opacity: calc(.12 * var(--vhs) * var(--bg)); mix-blend-mode: overlay; transition: opacity .12s; }
+.tint { background: radial-gradient(ellipse 55% 40% at 50% 46%, rgba(0, 0, 0, .28), transparent 70%); }
+.scan { opacity: var(--vhs); background: repeating-linear-gradient(to bottom, rgba(0,0,0,.22) 0 1px, transparent 1px 3px); }
+.vignette { opacity: var(--vhs); background: radial-gradient(ellipse 85% 80% at 50% 50%, transparent 55%, rgba(0,0,0,.6) 100%); }
+#band {
+  opacity: calc(var(--vhs) * var(--bg));
+  height: 7vh; top: 0; bottom: auto; transform: translateY(-20vh);
+  background: linear-gradient(to bottom, transparent, rgba(255,255,255,.05) 35%, rgba(255,255,255,.16) 52%, rgba(255,255,255,.04) 60%, transparent);
+  backdrop-filter: blur(1.5px) brightness(1.3);
+  -webkit-backdrop-filter: blur(1.5px) brightness(1.3);
+}
+body.zap #grain { opacity: calc(.4 * var(--vhs) * var(--bg)); mix-blend-mode: normal; }
+body.zap #footage { filter: blur(calc(1.2px * var(--vhs))) contrast(calc(1 + .2 * var(--vhs))) brightness(calc(1 + .4 * var(--vhs))); }
+
+/* ---------- OSD type ---------- */
+.osd {
+  line-height: 1.1;
+  text-shadow: 0 0 3px rgb(255 255 255 / calc(.35 * var(--vhs))), 1.5px 0 var(--fringe-r), -1.5px 0 var(--fringe-c), 0 2px 6px rgba(0,0,0,.45);
+}
+
+/* ---------- frame ---------- */
+.frame {
+  position: relative;
+  z-index: 2;
+  min-height: 100%;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 24px;
+  padding-block: clamp(18px, 3.2vw, 40px);
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+}
+.blink { animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { visibility: hidden; } }
+
+.contact { display: grid; gap: 6px; justify-items: start; font-size: clamp(14px, 1.2vw, 17px); }
+.contact .label { color: var(--muted); }
+.contact a { user-select: text; border-bottom: 1px solid transparent; }
+.contact a:hover { border-bottom-color: currentColor; }
+
+/* ---------- centre ---------- */
+main { position: relative; display: grid; place-items: center; min-height: 0; }
+.center { display: grid; justify-items: center; gap: clamp(18px, 3vh, 32px); width: 100%; }
+.logo {
+  position: relative;
+  width: min(250px, 52vw);
+  max-width: 100%;
+  aspect-ratio: 588 / 450;
+  margin: 0;
+  opacity: .62;   /* slightly see-through so the clouds show faintly behind it */
+  filter: drop-shadow(0 3px 14px rgba(0, 0, 0, .5));
+}
+.logo img, .logo span { position: absolute; inset: 0; width: 100%; height: 100%; }
+.logo span {
+  -webkit-mask: url("logo.png") center / contain no-repeat;
+          mask: url("logo.png") center / contain no-repeat;
+  mix-blend-mode: screen;
+  animation: fringe 5s steps(1) infinite;
+}
+.logo .r { background: var(--fringe-r); transform: translateX(2px); }
+.logo .c { background: var(--fringe-c); transform: translateX(-2px); animation-delay: -2.3s; }
+@keyframes fringe {
+  0%, 100% { translate: 0 0; }
+  37% { translate: 3px 0; }
+  38% { translate: -1px 0; }
+  71% { translate: 0 1px; }
+  72% { translate: 0 0; }
+}
+
+/* The full name is laid out from the first frame (unrevealed letters are invisible), so typing never reflows or re-wraps the line. */
+.now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 2em;
+  max-width: 17ch;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  font-size: clamp(32px, 4.2vw, 76px);
+  line-height: .98;
+}
+#nowText { display: block; text-align: center; text-wrap: balance; }
+#nowText .h { visibility: hidden; }
+.now .caret { display: inline-block; position: relative; width: 0; height: .78em; vertical-align: -.04em; }
+.now .caret::after { content: ""; position: absolute; left: .06em; top: 0; width: .07em; height: 100%; background: var(--osd); animation: blink 1s steps(1) infinite; }
+
+/* ---------- roster menu ---------- */
+.menu { font-size: clamp(14px, 1.2vw, 18px); display: grid; gap: 12px; }
+.menu-head { color: var(--muted); font-size: .85em; white-space: nowrap; }
+.menu-head + ul { margin-bottom: 8px; }
+.menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.menu a { display: flex; align-items: center; gap: .35em; padding: 1px 0; }
+.menu a { color: var(--muted); transition: color .25s; }
+.menu .cur { width: 1.1em; flex: none; visibility: hidden; }
+.menu a.on { color: var(--osd); }
+.menu a.on .cur { visibility: visible; }
+
+@media (min-width: 1280px) {
+  .menu { position: absolute; right: 0; top: 50%; transform: translateY(-50%); }
+}
+@media (max-width: 1279px) {
+  main { align-content: center; gap: 36px; }
+  .menu { justify-self: center; }
+}
+@media (max-width: 520px) {
+  .contact, .menu { font-size: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink, .logo span, .now .caret::after, .menu a.on .cur { animation: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="layer"><canvas id="footage" aria-hidden="true"></canvas></div>
+<div class="layer tint"></div>
+<div class="layer"><canvas id="grain" aria-hidden="true"></canvas></div>
+<div class="layer scan"></div>
+<div class="layer vignette"></div>
+<div class="layer" id="band"></div>
+
+<div class="frame">
+  <main>
+    <div class="center">
+      <h1 class="logo" aria-label="Enlightened Management">
+        <span class="c" aria-hidden="true"></span>
+        <span class="r" aria-hidden="true"></span>
+        <img src="logo.png" alt="Enlightened Management">
+      </h1>
+      <a class="now osd" id="now" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true"><span id="nowText">Fiona Mac<span class="caret"></span></span></a>
+    </div>
+
+    <nav class="menu osd" aria-label="Roster">
+      <div class="menu-head">Artists</div>
+      <ul>
+        <li><a tabindex="0" class="on"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Fiona Mac</span></a></li>
+        <li><a href="https://glasstiger.ca" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Glass Tiger</span></a></li>
+        <li><a href="https://johnpmuirhead.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">John Muirhead</span></a></li>
+        <li><a href="https://mattdusk.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Matt Dusk</span></a></li>
+        <li><a href="https://monowhales.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">MONOWHALES</span></a></li>
+        <li><a href="https://natalieanddonnell.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Natalie MacMaster &amp; Donnell Leahy</span></a></li>
+      </ul>
+      <div class="menu-head">Producers / Writers</div>
+      <ul>
+        <li><a href="https://www.echoplantsound.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Ryan Worsley</span></a></li>
+        <li><a href="https://www.zachzanardo.com" target="_blank" rel="noopener"><span class="cur" aria-hidden="true">&#8600;</span><span class="nm">Zach Zanardo</span></a></li>
+      </ul>
+    </nav>
+  </main>
+
+  <footer class="contact osd">
+    <span class="label">Contact</span>
+    <a href="mailto:info@enlightenedmanagement.com">info@enlightenedmanagement.com</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const VHS = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--vhs')) || 0; // set in CSS :root
+  const vhs = VHS > 0;
+  const $ = (s) => document.querySelector(s);
+
+  /* ---------- roster cycling ---------- */
+  const items = [...document.querySelectorAll('.menu a')];
+  const now = $('#now'), nowText = $('#nowText');
+  const caret = nowText.querySelector('.caret');
+  let idx = 0, typing = 0, typeDelay = 0, paused = false, timer = 0;
+
+  function zap() {
+    if (reduce || !vhs) return;
+    document.body.classList.add('zap');
+    setTimeout(() => document.body.classList.remove('zap'), 200);
+    startBand(0.55);
+  }
+  function select(i, fromUser) {
+    if (i === idx && fromUser) return;
+    items[idx].classList.remove('on');
+    idx = (i + items.length) % items.length;
+    const a = items[idx];
+    a.classList.add('on');
+    if (a.hasAttribute('href')) now.href = a.href; else now.removeAttribute('href');
+    const name = a.querySelector('.nm').textContent;
+    zap();
+    // Cancel any typing still in progress, so two names never type over each other.
+    clearTimeout(typeDelay); clearInterval(typing);
+    nowText.textContent = '';
+    const letters = [...name].map((ch) => {
+      const s = document.createElement('span');
+      s.textContent = ch;
+      if (!reduce) s.className = 'h';
+      nowText.appendChild(s);
+      return s;
+    });
+    if (reduce) { nowText.appendChild(caret); return; }
+    nowText.prepend(caret);
+    let k = 0;
+    typeDelay = setTimeout(() => {
+      typing = setInterval(() => {
+        const s = letters[k++];
+        s.className = '';
+        s.after(caret);
+        if (k >= letters.length) clearInterval(typing);
+      }, 50);
+    }, 180);
+  }
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(() => { if (!paused) select(idx + 1); schedule(); }, 3600);
+  }
+  items.forEach((a, i) => {
+    a.addEventListener('mouseenter', () => { paused = true; select(i, true); });
+    a.addEventListener('focus', () => { paused = true; select(i, true); });
+  });
+  const menu = $('.menu');
+  menu.addEventListener('mouseleave', () => { paused = false; schedule(); });
+  menu.addEventListener('focusout', (e) => { if (!menu.contains(e.relatedTarget)) { paused = false; schedule(); } });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      items[(idx + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length].focus();
+    }
+  });
+  schedule();
+
+  /* ---------- pointer: drives parallax, a light on the clouds, and tape warp ---------- */
+  const ptr = { x: 0.5, y: 0.42, sx: 0.5, sy: 0.42, vel: 0, lastMove: -1e9 };
+  addEventListener('pointermove', (e) => {
+    const nx = e.clientX / innerWidth, ny = e.clientY / innerHeight;
+    ptr.vel = Math.min(1, ptr.vel + Math.hypot(nx - ptr.x, ny - ptr.y) * 3);
+    ptr.x = nx; ptr.y = ny; ptr.lastMove = performance.now();
+  }, { passive: true });
+
+  /* ---------- procedural night-sky footage ---------- */
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function clouds(W, H, seed, cells, thresh, softness) {
+    const r = rng(seed), octs = 5, grids = [];
+    for (let o = 0; o < octs; o++) {
+      const cx = cells << o, cy = Math.max(1, Math.round(cx * H / W));
+      const g = new Float32Array(cx * cy); for (let i = 0; i < g.length; i++) g[i] = r();
+      grids.push({ cx, cy, g, amp: Math.pow(0.52, o) });
+    }
+    const norm = grids.reduce((s, q) => s + q.amp, 0);
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(W, H), px = img.data;
+    const sm = (t) => t * t * (3 - 2 * t);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      let d = 0;
+      for (const q of grids) {
+        const u = x / W * q.cx, v = y / H * q.cy;
+        const x0 = Math.floor(u), y0 = Math.floor(v), fx = sm(u - x0), fy = sm(v - y0);
+        const x1 = (x0 + 1) % q.cx, y1 = (y0 + 1) % q.cy, X0 = x0 % q.cx, Y0 = y0 % q.cy;
+        const a = q.g[Y0 * q.cx + X0], b = q.g[Y0 * q.cx + x1], e = q.g[y1 * q.cx + X0], f = q.g[y1 * q.cx + x1];
+        d += q.amp * ((a + (b - a) * fx) * (1 - fy) + (e + (f - e) * fx) * fy);
+      }
+      d /= norm;
+      const al = Math.min(1, Math.max(0, (d - thresh) / softness));
+      const lum = 0.62 + 0.38 * Math.min(1, Math.max(0, (d - thresh) / (softness * 1.6)));
+      const i = (y * W + x) * 4;
+      px[i] = 228 * lum; px[i + 1] = 232 * lum; px[i + 2] = 240 * lum; px[i + 3] = al * 235;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+  const far = strip(clouds(512, 256, 7, 4, 0.47, 0.22));
+  const near = strip(clouds(512, 256, 42, 3, 0.52, 0.18));
+
+  const D = $('#footage'), dctx = D.getContext('2d');
+  const R = document.createElement('canvas'), rctx = R.getContext('2d');
+  const C = document.createElement('canvas'), cctx = C.getContext('2d');
+  const G = $('#grain'), gctx = G.getContext('2d');
+  G.width = 192; G.height = 108;
+  const gimg = gctx.createImageData(G.width, G.height);
+  let W0 = 0, H0 = 240;
+  function size() {
+    const asp = innerWidth / Math.max(1, innerHeight);
+    W0 = Math.min(720, Math.max(140, Math.round(H0 * asp)));
+    R.width = D.width = C.width = W0; R.height = D.height = C.height = H0;
+  }
+  size(); addEventListener('resize', size);
+
+  // Draw a horizontally repeating texture as ONE continuous slice of a pre-joined strip.
+  // (Drawing separate copies side by side left a faint vertical seam where they met.)
+  function strip(tex) {
+    const s = document.createElement('canvas'); s.width = tex.width * 3; s.height = tex.height;
+    const c = s.getContext('2d');
+    for (let i = 0; i < 3; i++) c.drawImage(tex, i * tex.width, 0);
+    return { s, tw: tex.width, th: tex.height };
+  }
+  function tile(ctx, st, h, y, xoff, alpha) {
+    const k = st.th / h;                       // source px per screen px
+    const sx = (((xoff * k) % st.tw) + st.tw) % st.tw;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(st.s, sx, 0, W0 * k, st.th, 0, y, W0, h);
+    ctx.globalAlpha = 1;
+  }
+
+  let band = { on: false, y: -40, v: 0 };
+  const bandEl = $('#band');
+  function startBand(speed) { band = { on: true, y: -0.1 * H0, v: speed || 0.22 }; }
+  (function nextBand() { setTimeout(() => { if (!reduce && vhs) startBand(0.18 + Math.random() * 0.1); nextBand(); }, 7000 + Math.random() * 6000); })();
+
+  let last = 0, t = 0, frame = 0;
+  function draw(ts) {
+    requestAnimationFrame(draw);
+    if (ts - last < 33) return;
+    const dt = Math.min(0.1, (ts - last) / 1000); last = ts;
+    if (!reduce) t += dt;
+
+    // pointer smoothing; with no pointer for a while (phones, idle), the light wanders on its own
+    if (ts - ptr.lastMove > 3500 && !reduce) {
+      ptr.x = 0.5 + Math.sin(t * 0.23) * 0.28;
+      ptr.y = 0.45 + Math.sin(t * 0.31 + 1.3) * 0.18;
+    }
+    const k = reduce ? 1 : 1 - Math.pow(0.004, dt);
+    ptr.sx += (ptr.x - ptr.sx) * k; ptr.sy += (ptr.y - ptr.sy) * k;
+    ptr.vel *= Math.pow(0.12, dt);
+    const px = ptr.sx - 0.5, py = ptr.sy - 0.5;
+
+    // clouds, with strong parallax from the pointer (near layer moves ~3x the far one)
+    cctx.clearRect(0, 0, W0, H0);
+    tile(cctx, far, H0 * 1.1, -H0 * 0.08 - py * 26, t * 3.5 + px * 60, 0.42);
+    tile(cctx, near, H0 * 1.5, -H0 * 0.25 - py * 60, t * 8.5 + 140 + px * 170, 0.6);
+    // light the clouds where the pointer is; the light swells when the pointer moves fast
+    cctx.globalCompositeOperation = 'source-atop';
+    const lx = ptr.sx * W0, ly = ptr.sy * H0, lr = H0 * (0.42 + ptr.vel * 0.45);
+    const glow = cctx.createRadialGradient(lx, ly, 0, lx, ly, lr);
+    glow.addColorStop(0, 'rgba(255,255,255,1)');
+    glow.addColorStop(0.35, `rgba(235,240,255,${0.55 + ptr.vel * 0.4})`);
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    cctx.fillStyle = glow; cctx.fillRect(0, 0, W0, H0);
+    cctx.globalCompositeOperation = 'source-over';
+
+    rctx.fillStyle = '#000'; rctx.fillRect(0, 0, W0, H0);
+    rctx.drawImage(C, 0, 0);
+    // a faint halo in the open sky around the pointer, so the light reads even between clouds
+    const halo = rctx.createRadialGradient(lx, ly, 0, lx, ly, lr * 0.9);
+    halo.addColorStop(0, `rgba(150,170,220,${0.1 + ptr.vel * 0.12})`);
+    halo.addColorStop(1, 'rgba(150,170,220,0)');
+    rctx.globalCompositeOperation = 'lighter';
+    rctx.fillStyle = halo; rctx.fillRect(0, 0, W0, H0);
+    rctx.globalCompositeOperation = 'source-over';
+
+    if (band.on) { band.y += band.v * H0 * dt * 4; if (band.y > H0 * 1.1) band.on = false; }
+    bandEl.style.transform = band.on ? `translateY(calc(${(band.y / H0) * 100}vh - 3.5vh))` : 'translateY(-20vh)';
+
+    dctx.fillStyle = '#000'; dctx.fillRect(0, 0, W0, H0);
+    dctx.drawImage(R, 0, 0);
+    if (!reduce && vhs) {
+      const sigma = H0 * (0.1 + ptr.vel * 0.08), warp = (2.5 + ptr.vel * 22) * VHS;
+      for (let y = 0; y < H0; y += 2) {
+        let off = (Math.sin(y * 0.09 + t * 3) * 0.35 + Math.sin(y * 0.013 - t * 0.7) * 0.4) * VHS;
+        const dy = y - ly;
+        off += Math.exp(-(dy * dy) / (2 * sigma * sigma)) * Math.sin(y * 0.45 + t * 18) * warp;
+        if (band.on && Math.abs(y - band.y) < H0 * 0.045) off += (Math.random() - 0.5) * 7 * VHS;
+        if (y > H0 - 8) off += (Math.random() - 0.5) * 3 * VHS; // head-switching noise at the bottom edge
+        dctx.drawImage(R, 0, y, W0, 2, off, y, W0, 2);
+      }
+    }
+
+    if (vhs && (!reduce || frame === 0)) {
+      if (frame % 2 === 0) {
+        const p = gimg.data;
+        for (let i = 0; i < p.length; i += 4) { const v = Math.random() * 255; p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+        gctx.putImageData(gimg, 0, 0);
+      }
+    }
+    frame++;
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+
+</body>
+</html>
